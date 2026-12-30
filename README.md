@@ -9,6 +9,20 @@
 - **流式安全**：生成中只发「已完成顶层块」，结束时补齐，保证追加文本始终是最终 Markdown 的前缀
 - 附带智谱清言已验证 profile、Trae CN 示例 profile，以及给非 CDP 应用（Tauri/WebView2/WinUI）用的 Windows 剪贴板 Markdown 助手
 
+## 一键复制给 Agent
+
+不想自己敲命令？把下面这段直接复制粘贴给你的 AI 编程 Agent（WorkBuddy / Claude Code / Codex / Cursor 等），它会自己拉取技能、探测应用、生成 profile 并接入 T3 Code：
+
+```text
+请在本机安装并部署通用 CDP-Markdown 桥接技能 cdp-md-bridge：
+1) 仓库 https://github.com/cuddlesgiggles/cdp-md-bridge，克隆或更新到 "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"（已存在则 git pull --ff-only origin main，Git 网络不通时清空 http_proxy/https_proxy/ALL_PROXY 并加 -c http.sslVerify=false）。
+2) 阅读该目录的 SKILL.md，按「快速开始」为我的桌面应用【填应用名或 exe 完整路径】做 CDP 接入：CDP 端口【9333】，T3 Code 目录【E:\T3Code】。
+3) 先用 probe.mjs 生成 profile 草稿，核对选择器并确认能输出规范 Markdown，再用 install.mjs --t3-dir "<T3目录>" --register 安装并注册进 T3 Code。
+4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、profile 路径、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
+```
+
+更多版本（完整版让 Agent 自行探测本机 exe、只装技能版）见 [AGENT_PROMPT.md](AGENT_PROMPT.md)。
+
 ## 快速开始
 
 ```bash

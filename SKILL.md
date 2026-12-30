@@ -55,6 +55,18 @@ cdp-acp-bridge.mjs ── 读 profile.json ──► 启动或附着应用 (--re
 
 `md-reader.mjs` 转换能力：h1–h6、段落、`**加粗**`、`*斜体*`、`~~删除线~~`、行内代码、围栏代码块（识别 `language-xxx` / `data-language` / 代码块标题栏语言）、GFM 表格、引用块、有序/无序/嵌套列表、任务列表、链接/图片、分割线、KaTeX 公式（`$...$` / `$$...$$`）、硬换行；自动跳过复制按钮、代码块工具栏、`aria-hidden`、`display:none`、可配置的排除容器（思考过程/任务过程/折叠区），并避免嵌套正文容器重复输出。
 
+## 一键复制给 Agent
+
+本技能自带 `AGENT_PROMPT.md`（极简版 / 完整版 / 只装技能版），可整段复制给任意有终端权限的 AI Agent 执行。极简版：
+
+```text
+请在本机安装并部署通用 CDP-Markdown 桥接技能 cdp-md-bridge：
+1) 仓库 https://github.com/cuddlesgiggles/cdp-md-bridge，克隆或更新到 "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"（已存在则 git pull --ff-only origin main，Git 网络不通时清空 http_proxy/https_proxy/ALL_PROXY 并加 -c http.sslVerify=false）。
+2) 阅读该目录的 SKILL.md，按「快速开始」为我的桌面应用【填应用名或 exe 完整路径】做 CDP 接入：CDP 端口【9333】，T3 Code 目录【E:\T3Code】。
+3) 先用 probe.mjs 生成 profile 草稿，核对选择器并确认能输出规范 Markdown，再用 install.mjs --t3-dir "<T3目录>" --register 安装并注册进 T3 Code。
+4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、profile 路径、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
+```
+
 ## 快速开始（5 步）
 
 ### 0. 安装技能
