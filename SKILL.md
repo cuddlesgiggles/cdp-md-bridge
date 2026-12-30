@@ -55,6 +55,20 @@ cdp-acp-bridge.mjs ── 读 profile.json ──► 启动或附着应用 (--re
 
 `md-reader.mjs` 转换能力：h1–h6、段落、`**加粗**`、`*斜体*`、`~~删除线~~`、行内代码、围栏代码块（识别 `language-xxx` / `data-language` / 代码块标题栏语言）、GFM 表格、引用块、有序/无序/嵌套列表、任务列表、链接/图片、分割线、KaTeX 公式（`$...$` / `$$...$$`）、硬换行；自动跳过复制按钮、代码块工具栏、`aria-hidden`、`display:none`、可配置的排除容器（思考过程/任务过程/折叠区），并避免嵌套正文容器重复输出。
 
+## 前后对比与适用场景
+
+同一段回复在 T3 Code 里的呈现差异（仿真示意图，源文件 `docs/comparison.html`，可用 `node docs/build-screenshots.mjs` 重新生成）：
+
+![前后对比](docs/screenshots/comparison.png)
+
+- **没有 Markdown 桥**：`innerText` 直出纯文本 → 标题无层级、加粗/行内码样式丢失、列表符号消失、代码块无语言无高亮、表格塌成几行、引用无样式。
+- **有 Markdown 桥**：DOM → GFM 流式回传 → T3 以 Markdown 阅读器渲染，标题/加粗/列表/代码块/表格/引用/任务列表全部保留，复制即合法 Markdown。
+- **✅ 最适合**：无官方 CLI/ACP、Electron/Chromium 内核、回复为 Markdown DOM 的桌面客户端（单账号、人工在场、低频委派）。
+- **⚠️ 有条件可用**：Tauri/WebView2/WinUI 等无 CDP 但回复操作栏有「复制 / Copy reply」的客户端 → 用 `scripts/clipboard_md.py` + UIA 读剪贴板原始 Markdown（参考 `phanthy-ui-acp.py`）；Canvas/虚拟列表渲染只能拿可见片段。
+- **❌ 不适合**：已有官方 CLI/ACP/API（优先官方）、原生自绘无 DOM/无复制 Markdown、禁止调试端口/反调试、高并发多账号无人值守、禁止 UI 自动化的合规环境。
+
+完整对比表与「30 秒判断能否使用」见 `docs/COMPARISON.md`。
+
 ## 一键复制给 Agent
 
 本技能自带 `AGENT_PROMPT.md`（极简版 / 完整版 / 只装技能版），可整段复制给任意有终端权限的 AI Agent 执行。极简版：

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>cdp-md-bridge · 前后对比（仿真）</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #12151a;
+    --panel-2: #171b22;
+    --line: #262c36;
+    --text: #e8ecf2;
+    --muted: #8b95a7;
+    --accent: #6ea8fe;
+    --green: #3fb950;
+    --green-bg: rgba(63, 185, 80, 0.12);
+    --red: #f85149;
+    --red-bg: rgba(248, 81, 73, 0.10);
+    --code-bg: #0a0c0f;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+    --sans: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  body { padding: 22px; }
+  body[data-view="before"] .panel.after,
+  body[data-view="after"] .panel.before { display: none; }
+  body[data-view="before"] .stage,
+  body[data-view="after"] .stage { grid-template-columns: 1fr; max-width: 760px; }
+  body[data-view="before"] .panel.after,
+  body[data-view="after"] .panel.before { display: none; }
+
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1520px; margin: 0 auto; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 1000px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+  .panel.before { border-color: rgba(248, 81, 73, 0.35); }
+  .panel.after { border-color: rgba(63, 185, 80, 0.40); }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #0f1216;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(110, 168, 254, 0.12); }
+  .brand { font-weight: 600; font-size: 13px; letter-spacing: 0.2px; }
+  .crumb { color: var(--muted); font-size: 12px; }
+  .crumb b { color: #c7d0dd; font-weight: 500; }
+  .spacer { flex: 1; }
+  .model-pill {
+    font-size: 11px; color: #b9c4d4; background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+  }
+
+  .mode {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .mode .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .before .mode { background: var(--red-bg); }
+  .before .mode .badge { color: #ff9a94; border: 1px solid rgba(248, 81, 73, 0.45); }
+  .after .mode { background: var(--green-bg); }
+  .after .mode .badge { color: #7ee08a; border: 1px solid rgba(63, 185, 80, 0.45); }
+  .mode .desc { color: var(--muted); line-height: 1.5; }
+  .mode .desc b { color: #d7deea; font-weight: 600; }
+
+  .chat { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { display: flex; gap: 10px; }
+  .msg.user { justify-content: flex-end; }
+  .bubble-user {
+    max-width: 78%;
+    background: #1c2430;
+    border: 1px solid #2a3546;
+    border-radius: 12px 12px 4px 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .avatar {
+    flex: 0 0 26px; width: 26px; height: 26px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #0b0d10; margin-top: 2px;
+  }
+  .before .avatar { background: #8b95a7; }
+  .after .avatar { background: #7ee08a; }
+  .assistant-body { flex: 1; min-width: 0; }
+  .assistant-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
+  .assistant-meta .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: #9fb0c7; }
+
+  /* ---------- BEFORE: plain text ---------- */
+  .plain-wrap {
+    border: 1px dashed rgba(248, 81, 73, 0.45);
+    background: #0e1014;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .plain {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #cfd6e2;
+    font-family: var(--sans);
+  }
+  .loss-list { margin: 10px 0 0; padding: 8px 10px 8px 24px; background: var(--red-bg); border-radius: 8px; color: #ffb3ae; font-size: 11px; line-height: 1.8; }
+  .loss-list li::marker { color: #ff8f88; }
+
+  /* ---------- AFTER: rendered markdown ---------- */
+  .md {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #dfe5ee;
+  }
+  .md h3 {
+    font-size: 14px; margin: 14px 0 6px; color: #f2f5fa; letter-spacing: 0.2px;
+    padding-bottom: 4px; border-bottom: 1px solid #202630;
+  }
+  .md h3:first-child { margin-top: 0; }
+  .md p { margin: 6px 0; }
+  .md strong { color: #ffffff; font-weight: 700; }
+  .md code.inline {
+    font-family: var(--mono); font-size: 12px; background: #1b212b;
+    border: 1px solid #2a3340; border-radius: 5px; padding: 1px 5px; color: #9ecbff;
+  }
+  .md ul, .md ol { margin: 6px 0; padding-left: 22px; }
+  .md li { margin: 3px 0; }
+  .md li::marker { color: #7ea6e0; }
+  .md blockquote {
+    margin: 8px 0; padding: 8px 12px;
+    border-left: 3px solid #d29922;
+    background: rgba(210, 153, 34, 0.08);
+    border-radius: 0 8px 8px 0;
+    color: #e8d8b0;
+  }
+  .codeblock {
+    margin: 8px 0; border: 1px solid #262c36; border-radius: 10px; overflow: hidden; background: var(--code-bg);
+  }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 10px; background: #0f1318; border-bottom: 1px solid #202630;
+    font-family: var(--mono); font-size: 10px; color: #8b95a7;
+  }
+  .code-head .copy { color: #6b7688; }
+  .codeblock pre {
+    margin: 0; padding: 10px 12px; overflow: auto;
+    font-family: var(--mono); font-size: 12px; line-height: 1.6; color: #d6deea;
+  }
+  .k { color: #ff7b72; } .a { color: #d2a8ff; } .t { color: #79c0ff; } .s { color: #a5d6ff; } .c { color: #8b949e; }
+  .md table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+  .md th, .md td { border: 1px solid #2a323e; padding: 6px 8px; text-align: left; }
+  .md th { background: #171c24; color: #c9d4e3; font-weight: 600; }
+  .md td { color: #cfd8e5; }
+  .md .tasks { list-style: none; padding-left: 4px; }
+  .md .tasks li { display: flex; gap: 7px; align-items: center; }
+  .md .cb { display: inline-flex; width: 13px; height: 13px; border-radius: 3px; border: 1px solid #3a4452; align-items: center; justify-content: center; font-size: 10px; }
+  .md .cb.on { background: #2ea043; border-color: #2ea043; color: #fff; }
+
+  .footer {
+    padding: 10px 16px 12px;
+    border-top: 1px solid var(--line);
+    color: #6f7a8c;
+    font-size: 10.5px;
+    display: flex; justify-content: space-between; gap: 12px;
+    background: #0f1216;
+  }
+  .footer code { font-family: var(--mono); color: #93a3b8; }
+</style>
+</head>
+<body data-view="both">
+<div class="stage">
+
+  <!-- ================= BEFORE ================= -->
+  <section class="panel before">
+    <div class="topbar">
+      <span class="dot" style="background:#f85149;box-shadow:0 0 0 4px rgba(248,81,73,.12)"></span>
+      <span class="brand">T3 Code</span>
+      <span class="crumb">/ <b>重构订单导出接口</b></span>
+      <span class="spacer"></span>
+      <span class="model-pill">智谱清言 · GLM-5.3-Flash</span>
+    </div>
+    <div class="mode">
+      <span class="badge">✕ 没有 Markdown 桥</span>
+      <span class="desc">桥接器用 <b>innerText</b> 直出回复，T3 只收到一串<b>纯文本</b>（agent_message_chunk）</span>
+    </div>
+    <div class="chat">
+      <div class="msg user"><div class="bubble-user">帮我评审一下这个导出接口，给出改造方案和注意点。</div></div>
+      <div class="msg">
+        <div class="avatar">AI</div>
+        <div class="assistant-body">
+          <div class="assistant-meta">智谱清言 <span class="tag">agent_message_chunk · text/plain</span></div>
+          <div class="plain-wrap">
+            <div class="plain">一、结论
+这个导出接口的核心问题是同步阻塞与缺少分页，建议改为 流式导出 + 游标分页，预计 P95 延迟从 8.2s 降到 600ms。
+二、改造步骤
+1. 新增游标分页参数 cursor 与 limit（默认 500，最大 2000）
+2. 用 StreamingResponseBody 替换 ResponseEntity&lt;byte[]&gt;
+3. 导出任务落库，超时任务自动清理
+4. 补充单元测试与压测基线
+三、关键代码
+@GetMapping("/export")
+public StreamingResponseBody export(ExportQuery query) {
+    return out -&gt; {
+        try (CSVPrinter printer = new CSVPrinter(
+                new OutputStreamWriter(out, UTF_8), CSVFormat.DEFAULT)) {
+            exportService.writeInPages(query, 500, printer);
+        }
+    };
+}
+四、风险与注意点
+注意：导出期间不要持有数据库连接，否则连接池会被打满。
+风险 影响 应对
+大结果集 OOM 服务不可用 游标分页 + 背压
+导出超时 用户重试风暴 异步任务 + 限流
+已确认索引 idx_order_created_at
+待补充导出审计日志</div>
+          </div>
+          <ul class="loss-list">
+            <li>标题没有层级，变成普通文字</li>
+            <li>加粗、行内代码样式全部丢失</li>
+            <li>列表序号/项目符号消失，代码块没有语言与高亮</li>
+            <li>表格塌成空格分隔的几行，引用块没有提示样式</li>
+            <li>任务列表勾选框消失，段落挤在一起</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>示意图 · 仿真渲染，非真实界面截图</span>
+      <span><code>innerText</code> 直出</span>
+    </div>
+  </section>
+
+  <!-- ================= AFTER ================= -->
+  <section class="panel after">
+    <div class="topbar">
+      <span class="dot"></span>
+      <span class="brand">T3 Code</span>
+      <span class="crumb">/ <b>重构订单导出接口</b></span>
+      <span class="spacer"></span>
+      <span class="model-pill">智谱清言 · GLM-5.3-Flash</span>
+    </div>
+    <div class="mode">
+      <span class="badge">✓ 有 Markdown 桥</span>
+      <span class="desc">桥接器注入 <b>md-reader</b> 插件，把 DOM 转成 <b>GFM Markdown</b> 流式回传，T3 以 Markdown 阅读器渲染</span>
+    </div>
+    <div class="chat">
+      <div class="msg user"><div class="bubble-user">帮我评审一下这个导出接口，给出改造方案和注意点。</div></div>
+      <div class="msg">
+        <div class="avatar">AI</div>
+        <div class="assistant-body">
+          <div class="assistant-meta">智谱清言 <span class="tag">agent_message_chunk · text/markdown</span></div>
+          <div class="md">
+            <h3>一、结论</h3>
+            <p>这个导出接口的核心问题是<strong>同步阻塞</strong>与<strong>缺少分页</strong>，建议改为 <code class="inline">流式导出 + 游标分页</code>，预计 P95 延迟从 8.2s 降到 600ms。</p>
+
+            <h3>二、改造步骤</h3>
+            <ol>
+              <li>新增游标分页参数 <code class="inline">cursor</code> 与 <code class="inline">limit</code>（默认 500，最大 2000）</li>
+              <li>用 <code class="inline">StreamingResponseBody</code> 替换 <code class="inline">ResponseEntity&lt;byte[]&gt;</code></li>
+              <li>导出任务落库，超时任务自动清理</li>
+              <li>补充单元测试与压测基线</li>
+            </ol>
+
+            <h3>三、关键代码</h3>
+            <div class="codeblock">
+              <div class="code-head"><span>java</span><span class="copy">Copy</span></div>
+<pre><span class="a">@GetMapping</span>(<span class="s">"/export"</span>)
+<span class="k">public</span> <span class="t">StreamingResponseBody</span> export(<span class="t">ExportQuery</span> query) {
+    <span class="k">return</span> out -&gt; {
+        <span class="k">try</span> (<span class="t">CSVPrinter</span> printer = <span class="k">new</span> <span class="t">CSVPrinter</span>(
+                <span class="k">new</span> <span class="t">OutputStreamWriter</span>(out, UTF_8), CSVFormat.DEFAULT)) {
+            exportService.writeInPages(query, <span class="s">500</span>, printer);
+        }
+    };
+}</pre>
+            </div>
+
+            <h3>四、风险与注意点</h3>
+            <blockquote>注意：导出期间不要持有数据库连接，否则连接池会被打满。</blockquote>
+            <table>
+              <thead><tr><th>风险</th><th>影响</th><th>应对</th></tr></thead>
+              <tbody>
+                <tr><td>大结果集 OOM</td><td>服务不可用</td><td>游标分页 + 背压</td></tr>
+                <tr><td>导出超时</td><td>用户重试风暴</td><td>异步任务 + 限流</td></tr>
+              </tbody>
+            </table>
+            <ul class="tasks">
+              <li><span class="cb on">✓</span>已确认索引 <code class="inline">idx_order_created_at</code></li>
+              <li><span class="cb"></span>待补充导出审计日志</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <span>示意图 · 仿真渲染，非真实界面截图</span>
+      <span><code>md-reader</code> DOM→GFM</span>
+    </div>
+  </section>
+
+</div>
+<script>
+  const v = new URLSearchParams(location.search).get('view') || 'both';
+  document.body.dataset.view = v;
+</script>
+</body>
+</html>

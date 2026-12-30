@@ -9,6 +9,23 @@
 - **流式安全**：生成中只发「已完成顶层块」，结束时补齐，保证追加文本始终是最终 Markdown 的前缀
 - 附带智谱清言已验证 profile、Trae CN 示例 profile，以及给非 CDP 应用（Tauri/WebView2/WinUI）用的 Windows 剪贴板 Markdown 助手
 
+## 前后对比（仿真示意图）
+
+同一段回复内容、同一个模型，唯一区别是桥接器回传给 T3 的格式：左 = `innerText` 纯文本直出；右 = `md-reader` 插件输出的 GFM Markdown（T3 以 Markdown 阅读器渲染）。
+
+![前后对比：无 Markdown 桥 vs 有 Markdown 桥](docs/screenshots/comparison.png)
+
+| 维度 | 没有 Markdown 桥（innerText 直出） | 有 Markdown 桥（DOM → GFM） |
+| --- | --- | --- |
+| 标题 | 普通行，无层级 | `##` / `###` 分级标题 |
+| 加粗/斜体/行内码 | 样式全丢 | `**加粗**`、`*斜体*`、反引号保留 |
+| 列表 / 任务列表 | 符号消失、缩进丢失 | 有序/无序/嵌套/`[x]` 完整 |
+| 代码块 | 无语言、无高亮、与正文混排 | 围栏代码块 + 语言标签 + 高亮 + 复制按钮 |
+| 表格 / 引用 | 塌成空格分隔的几行 | GFM 表格、`>` 引用样式 |
+| 流式体验 | 文本抖动、段落边界不稳 | 只追加已完成顶层块，不重排 |
+
+详细对比表、**适用场景（✅ 最适合 / ⚠️ 有条件可用 / ❌ 不适合）**、30 秒判断方法见 [docs/COMPARISON.md](docs/COMPARISON.md)；示意图源码在 [docs/comparison.html](docs/comparison.html)，可用 `node docs/build-screenshots.mjs` 重新生成。
+
 ## 一键复制给 Agent
 
 不想自己敲命令？把下面这段直接复制粘贴给你的 AI 编程 Agent（WorkBuddy / Claude Code / Codex / Cursor 等），它会自己拉取技能、探测应用、生成 profile 并接入 T3 Code：
