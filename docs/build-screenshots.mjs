@@ -27,9 +27,9 @@ function findEdge() {
 }
 
 const shots = [
-  { view: 'before', file: 'before.png', width: 780, height: 1060 },
-  { view: 'after', file: 'after.png', width: 780, height: 1060 },
-  { view: 'both', file: 'comparison.png', width: 1560, height: 1060 },
+  { view: 'before', file: 'before.png', width: 780, height: 930 },
+  { view: 'after', file: 'after.png', width: 780, height: 930 },
+  { view: 'both', file: 'comparison.png', width: 1560, height: 930 },
 ];
 
 const edge = findEdge();

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>cdp-md-bridge · 前后对比（仿真）</title>
+<title>cdp-md-bridge · 无 Markdown 桥 vs 有 Markdown 桥</title>
 <style>
   :root {
     --bg: #0b0d10;
@@ -13,72 +13,50 @@
     --muted: #8b95a7;
     --accent: #6ea8fe;
     --green: #3fb950;
-    --green-bg: rgba(63, 185, 80, 0.12);
     --red: #f85149;
-    --red-bg: rgba(248, 81, 73, 0.10);
     --code-bg: #0a0c0f;
     --mono: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
     --sans: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
-  body { padding: 22px; }
+  body { padding: 20px; }
   body[data-view="before"] .panel.after,
   body[data-view="after"] .panel.before { display: none; }
   body[data-view="before"] .stage,
   body[data-view="after"] .stage { grid-template-columns: 1fr; max-width: 760px; }
-  body[data-view="before"] .panel.after,
-  body[data-view="after"] .panel.before { display: none; }
 
   .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1520px; margin: 0 auto; }
   .panel {
     background: var(--panel);
-    border: 1px solid var(--line);
     border-radius: 14px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    min-height: 1000px;
+    min-height: 880px;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    border: 2px solid var(--line);
   }
-  .panel.before { border-color: rgba(248, 81, 73, 0.35); }
-  .panel.after { border-color: rgba(63, 185, 80, 0.40); }
+  .panel.before { border-color: rgba(248, 81, 73, 0.55); }
+  .panel.after { border-color: rgba(63, 185, 80, 0.60); }
 
-  .topbar {
-    display: flex; align-items: center; gap: 10px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    background: #0f1216;
+  .head {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 14px 18px;
+    font-size: 19px; font-weight: 700; letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent;
   }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(110, 168, 254, 0.12); }
-  .brand { font-weight: 600; font-size: 13px; letter-spacing: 0.2px; }
-  .crumb { color: var(--muted); font-size: 12px; }
-  .crumb b { color: #c7d0dd; font-weight: 500; }
-  .spacer { flex: 1; }
-  .model-pill {
-    font-size: 11px; color: #b9c4d4; background: var(--panel-2);
-    border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px;
+  .head .icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    font-size: 15px; font-weight: 800; color: #0b0d10;
   }
+  .before .head { background: rgba(248, 81, 73, 0.16); color: #ff9a94; border-bottom-color: rgba(248, 81, 73, 0.45); }
+  .before .head .icon { background: #f85149; }
+  .after .head { background: rgba(63, 185, 80, 0.16); color: #7ee08a; border-bottom-color: rgba(63, 185, 80, 0.45); }
+  .after .head .icon { background: #3fb950; }
 
-  .mode {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 16px;
-    font-size: 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .mode .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 999px;
-    white-space: nowrap;
-  }
-  .before .mode { background: var(--red-bg); }
-  .before .mode .badge { color: #ff9a94; border: 1px solid rgba(248, 81, 73, 0.45); }
-  .after .mode { background: var(--green-bg); }
-  .after .mode .badge { color: #7ee08a; border: 1px solid rgba(63, 185, 80, 0.45); }
-  .mode .desc { color: var(--muted); line-height: 1.5; }
-  .mode .desc b { color: #d7deea; font-weight: 600; }
-
-  .chat { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .chat { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
   .msg { display: flex; gap: 10px; }
   .msg.user { justify-content: flex-end; }
   .bubble-user {
@@ -98,8 +76,6 @@
   .before .avatar { background: #8b95a7; }
   .after .avatar { background: #7ee08a; }
   .assistant-body { flex: 1; min-width: 0; }
-  .assistant-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
-  .assistant-meta .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: #9fb0c7; }
 
   /* ---------- BEFORE: plain text ---------- */
   .plain-wrap {
@@ -116,15 +92,9 @@
     color: #cfd6e2;
     font-family: var(--sans);
   }
-  .loss-list { margin: 10px 0 0; padding: 8px 10px 8px 24px; background: var(--red-bg); border-radius: 8px; color: #ffb3ae; font-size: 11px; line-height: 1.8; }
-  .loss-list li::marker { color: #ff8f88; }
 
   /* ---------- AFTER: rendered markdown ---------- */
-  .md {
-    font-size: 13px;
-    line-height: 1.7;
-    color: #dfe5ee;
-  }
+  .md { font-size: 13px; line-height: 1.7; color: #dfe5ee; }
   .md h3 {
     font-size: 14px; margin: 14px 0 6px; color: #f2f5fa; letter-spacing: 0.2px;
     padding-bottom: 4px; border-bottom: 1px solid #202630;
@@ -146,9 +116,7 @@
     border-radius: 0 8px 8px 0;
     color: #e8d8b0;
   }
-  .codeblock {
-    margin: 8px 0; border: 1px solid #262c36; border-radius: 10px; overflow: hidden; background: var(--code-bg);
-  }
+  .codeblock { margin: 8px 0; border: 1px solid #262c36; border-radius: 10px; overflow: hidden; background: var(--code-bg); }
   .code-head {
     display: flex; align-items: center; justify-content: space-between;
     padding: 5px 10px; background: #0f1318; border-bottom: 1px solid #202630;
@@ -168,16 +136,6 @@
   .md .tasks li { display: flex; gap: 7px; align-items: center; }
   .md .cb { display: inline-flex; width: 13px; height: 13px; border-radius: 3px; border: 1px solid #3a4452; align-items: center; justify-content: center; font-size: 10px; }
   .md .cb.on { background: #2ea043; border-color: #2ea043; color: #fff; }
-
-  .footer {
-    padding: 10px 16px 12px;
-    border-top: 1px solid var(--line);
-    color: #6f7a8c;
-    font-size: 10.5px;
-    display: flex; justify-content: space-between; gap: 12px;
-    background: #0f1216;
-  }
-  .footer code { font-family: var(--mono); color: #93a3b8; }
 </style>
 </head>
 <body data-view="both">
@@ -185,23 +143,12 @@
 
   <!-- ================= BEFORE ================= -->
   <section class="panel before">
-    <div class="topbar">
-      <span class="dot" style="background:#f85149;box-shadow:0 0 0 4px rgba(248,81,73,.12)"></span>
-      <span class="brand">T3 Code</span>
-      <span class="crumb">/ <b>重构订单导出接口</b></span>
-      <span class="spacer"></span>
-      <span class="model-pill">智谱清言 · GLM-5.3-Flash</span>
-    </div>
-    <div class="mode">
-      <span class="badge">✕ 没有 Markdown 桥</span>
-      <span class="desc">桥接器用 <b>innerText</b> 直出回复，T3 只收到一串<b>纯文本</b>（agent_message_chunk）</span>
-    </div>
+    <div class="head"><span class="icon">✕</span><span>无 Markdown 桥</span></div>
     <div class="chat">
       <div class="msg user"><div class="bubble-user">帮我评审一下这个导出接口，给出改造方案和注意点。</div></div>
       <div class="msg">
         <div class="avatar">AI</div>
         <div class="assistant-body">
-          <div class="assistant-meta">智谱清言 <span class="tag">agent_message_chunk · text/plain</span></div>
           <div class="plain-wrap">
             <div class="plain">一、结论
 这个导出接口的核心问题是同步阻塞与缺少分页，建议改为 流式导出 + 游标分页，预计 P95 延迟从 8.2s 降到 600ms。
@@ -228,41 +175,19 @@ public StreamingResponseBody export(ExportQuery query) {
 已确认索引 idx_order_created_at
 待补充导出审计日志</div>
           </div>
-          <ul class="loss-list">
-            <li>标题没有层级，变成普通文字</li>
-            <li>加粗、行内代码样式全部丢失</li>
-            <li>列表序号/项目符号消失，代码块没有语言与高亮</li>
-            <li>表格塌成空格分隔的几行，引用块没有提示样式</li>
-            <li>任务列表勾选框消失，段落挤在一起</li>
-          </ul>
         </div>
       </div>
-    </div>
-    <div class="footer">
-      <span>示意图 · 仿真渲染，非真实界面截图</span>
-      <span><code>innerText</code> 直出</span>
     </div>
   </section>
 
   <!-- ================= AFTER ================= -->
   <section class="panel after">
-    <div class="topbar">
-      <span class="dot"></span>
-      <span class="brand">T3 Code</span>
-      <span class="crumb">/ <b>重构订单导出接口</b></span>
-      <span class="spacer"></span>
-      <span class="model-pill">智谱清言 · GLM-5.3-Flash</span>
-    </div>
-    <div class="mode">
-      <span class="badge">✓ 有 Markdown 桥</span>
-      <span class="desc">桥接器注入 <b>md-reader</b> 插件，把 DOM 转成 <b>GFM Markdown</b> 流式回传，T3 以 Markdown 阅读器渲染</span>
-    </div>
+    <div class="head"><span class="icon">✓</span><span>有 Markdown 桥</span></div>
     <div class="chat">
       <div class="msg user"><div class="bubble-user">帮我评审一下这个导出接口，给出改造方案和注意点。</div></div>
       <div class="msg">
         <div class="avatar">AI</div>
         <div class="assistant-body">
-          <div class="assistant-meta">智谱清言 <span class="tag">agent_message_chunk · text/markdown</span></div>
           <div class="md">
             <h3>一、结论</h3>
             <p>这个导出接口的核心问题是<strong>同步阻塞</strong>与<strong>缺少分页</strong>，建议改为 <code class="inline">流式导出 + 游标分页</code>，预计 P95 延迟从 8.2s 降到 600ms。</p>
@@ -305,10 +230,6 @@ public StreamingResponseBody export(ExportQuery query) {
           </div>
         </div>
       </div>
-    </div>
-    <div class="footer">
-      <span>示意图 · 仿真渲染，非真实界面截图</span>
-      <span><code>md-reader</code> DOM→GFM</span>
     </div>
   </section>
 
