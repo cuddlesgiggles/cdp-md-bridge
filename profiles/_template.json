@@ -1,0 +1,63 @@
+{
+  "_comment": "复制本文件为 <你的应用>.json 后修改。字段含义见 SKILL.md「Profile 字段说明」。",
+  "_status": "模板：所有字段均为默认/占位值，必须按实际页面修改。",
+  "id": "my-app",
+  "displayName": "My App",
+  "acp": {
+    "agentName": "My App (via CDP UI bridge)",
+    "version": "1.0.0"
+  },
+  "app": {
+    "_comment_mode": "spawn=由桥接器以调试端口启动应用；attach=只连接已手动以调试端口启动的应用",
+    "mode": "spawn",
+    "exe": "C:/Program Files/MyApp/MyApp.exe",
+    "launchArgs": ["--remote-debugging-port={port}"],
+    "cdpPort": 9333,
+    "cdpHost": "127.0.0.1",
+    "lockDir": ""
+  },
+  "page": {
+    "_comment_urlMatch": "CDP /json/list 中页面 URL 包含该子串即视为目标页；留空取第一个 http(s) 页面",
+    "urlMatch": "myapp.example.com",
+    "homeUrl": "https://myapp.example.com/",
+    "readySelector": "textarea"
+  },
+  "selectors": {
+    "_comment": "全部为 CSS 选择器；可用 node scripts/probe.mjs --port <端口> --draft 自动猜测",
+    "input": "textarea",
+    "inputKind": "textarea",
+    "sendButton": "button[type=\"submit\"]",
+    "sendDisabledClass": "disabled",
+    "generatingClass": "",
+    "stopSelector": "",
+    "generatingHtmlRegex": "",
+    "assistantItem": "",
+    "markdownBody": ".markdown-body",
+    "excludeClosest": "",
+    "messageRow": "",
+    "newChatButton": "",
+    "closePopups": [],
+    "errorHintRegex": "额度|积分不足|未登录|登录|验证|频繁|上限|limit|quota|login|rate"
+  },
+  "conversation": {
+    "urlPattern": "",
+    "openUrlTemplate": "",
+    "supportsResume": false
+  },
+  "models": [
+    { "modelId": "default", "name": "default", "description": "界面当前选中的模型（通用桥不做模型切换）" }
+  ],
+  "defaultModel": "default",
+  "_comment_modelSwitch": "可选：{ button, option, optionLabel } 用于在界面切换模型（点开 button 后在 option 列表里找文本等于 modelId 的项并点击）；不配置则不切换",
+  "modelSwitch": null,
+  "timing": {
+    "promptTimeoutMs": 1800000,
+    "appWaitMs": 40000,
+    "connectWaitMs": 30000,
+    "readyWaitMs": 25000,
+    "pollMs": 400,
+    "stablePolls": 2,
+    "lockWaitMs": 900000,
+    "lockStaleMs": 600000
+  }
+}

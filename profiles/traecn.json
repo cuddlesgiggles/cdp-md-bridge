@@ -1,0 +1,55 @@
+{
+  "_status": "示例：选择器取自 traecn-ui-acp.mjs（Trae CN SOLO 桌面端），未用通用桥做端到端验证；exe / urlMatch 需按本机安装填写。",
+  "_comment_exe": "找到 Trae CN.exe 路径后填入 app.exe，或用环境变量 UI_BRIDGE_EXE 指定",
+  "id": "traecnui",
+  "displayName": "Trae CN (SOLO)",
+  "acp": {
+    "agentName": "Trae CN (via CDP UI bridge)",
+    "version": "1.0.0"
+  },
+  "app": {
+    "mode": "spawn",
+    "exe": "",
+    "launchArgs": ["--remote-debugging-port={port}"],
+    "cdpPort": 9334,
+    "lockDir": ""
+  },
+  "page": {
+    "urlMatch": "",
+    "homeUrl": "",
+    "readySelector": ".chat-input-v2-input-box-editable"
+  },
+  "selectors": {
+    "input": ".chat-input-v2-input-box-editable",
+    "inputKind": "contenteditable",
+    "sendButton": "button.chat-input-v2-send-button",
+    "sendDisabledClass": "disabled",
+    "generatingClass": "",
+    "stopSelector": "",
+    "generatingHtmlRegex": "Stop|stop-icon",
+    "assistantItem": ".turn__agent-message",
+    "markdownBody": ".markdown-renderer",
+    "excludeClosest": ".core-expandable-section",
+    "messageRow": ".turn",
+    "newChatButton": "a.codicon-icube-NewChat, a[aria-label*=\"新建任务\"], button[aria-label*=\"新建任务\"], .task-list-new-task-item",
+    "closePopups": [".icube-update-state-button", "[class*=\"modal\"] [aria-label=\"Close\"]", "[class*=\"dialog\"] [aria-label=\"Close\"]"],
+    "errorHintRegex": "额度|积分不足|未登录|登录|验证|频繁|上限"
+  },
+  "conversation": {
+    "urlPattern": "",
+    "openUrlTemplate": "",
+    "supportsResume": false
+  },
+  "models": [
+    { "modelId": "default", "name": "default", "description": "界面当前选中的模型（通用桥不做模型切换）" }
+  ],
+  "defaultModel": "default",
+  "timing": {
+    "promptTimeoutMs": 1800000,
+    "appWaitMs": 40000,
+    "connectWaitMs": 30000,
+    "readyWaitMs": 25000,
+    "pollMs": 400,
+    "stablePolls": 2
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "cdp-md-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generic CDP UI bridge + Markdown receipt plugin for desktop AI apps without CLI/ACP, with CDP probe, T3 Code installer and clipboard Markdown helper",
+  "scripts": {
+    "test": "node test/e2e.mjs",
+    "probe": "node scripts/probe.mjs",
+    "install-bridge": "node scripts/install.mjs",
+    "selftest": "node scripts/templates/md-reader.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "zhipu",
+  "displayName": "智谱清言 (Zhipu)",
+  "acp": {
+    "agentName": "智谱清言 (via CDP UI bridge)",
+    "version": "1.0.0"
+  },
+  "app": {
+    "mode": "spawn",
+    "exe": "D:/ZP/chatglm/智谱清言.exe",
+    "launchArgs": ["--remote-debugging-port={port}"],
+    "cdpPort": 9333,
+    "lockDir": ""
+  },
+  "page": {
+    "urlMatch": "agentmore.chatglm.cn",
+    "homeUrl": "https://agentmore.chatglm.cn/",
+    "readySelector": "textarea.el-textarea__inner"
+  },
+  "selectors": {
+    "input": "textarea.el-textarea__inner",
+    "inputKind": "textarea",
+    "sendButton": ".send-button",
+    "sendDisabledClass": "--disabled",
+    "generatingClass": "--stop",
+    "stopSelector": "",
+    "generatingHtmlRegex": "",
+    "assistantItem": ".assistant-message-item",
+    "markdownBody": ".markdown-body",
+    "excludeClosest": ".is-full-width, [class*=task-process], [class*=think], [class*=reason]",
+    "messageRow": ".chat-list__message-row",
+    "newChatButton": "button[aria-label=\"新对话\"]",
+    "closePopups": [".login-reward-card__close", ".el-dialog__headerbtn"],
+    "errorHintRegex": "额度|积分不足|未登录|登录|验证|频繁|上限"
+  },
+  "conversation": {
+    "urlPattern": "/chat/general/([0-9a-fA-F]+)",
+    "openUrlTemplate": "https://agentmore.chatglm.cn/chat/general/{id}",
+    "supportsResume": true
+  },
+  "models": [
+    { "modelId": "GLM-5.3-Flash", "name": "GLM-5.3-Flash (快速/低耗)", "description": "界面默认模型（需与桌面端下拉中的名称一致才能切换）" },
+    { "modelId": "GLM-5.3", "name": "GLM-5.3 (标准)", "description": "智谱清言 GLM-5.3" },
+    { "modelId": "GLM-5.4", "name": "GLM-5.4 (最强)", "description": "智谱清言 GLM-5.4" }
+  ],
+  "defaultModel": "GLM-5.3-Flash",
+  "modelSwitch": {
+    "button": ".think-mode-button",
+    "option": ".sender-think-menu__row--model",
+    "optionLabel": "strong"
+  },
+  "timing": {
+    "promptTimeoutMs": 1800000,
+    "appWaitMs": 40000,
+    "connectWaitMs": 30000,
+    "readyWaitMs": 25000,
+    "pollMs": 400,
+    "stablePolls": 2
+  }
+}

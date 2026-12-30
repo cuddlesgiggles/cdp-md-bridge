@@ -1,0 +1,99 @@
+# cdp-md-bridge
+
+通用 **CDP UI 桥 + Markdown 回执** 套组：给任何**没有官方 CLI/ACP 入口**、但有桌面界面的 AI 客户端（Electron / Chromium 内核）生成 ACP stdio 桥，把助手回复的 DOM 转成规范 GitHub-Flavored Markdown 流式回传，让 T3 Code 等客户端以 Markdown 阅读器样式呈现。
+
+- 零第三方依赖，Node >= 22（内置 `WebSocket`）
+- **profile 驱动**：换应用只改 JSON 选择器，不用改桥代码
+- **probe 探针**：连接调试端口，自动猜输入框/发送按钮/正文容器/会话 URL 正则，生成 profile 草稿
+- **install 安装器**：一键复制桥文件，并可写入 T3 Code `settings.json` 注册 provider（自动备份）
+- **流式安全**：生成中只发「已完成顶层块」，结束时补齐，保证追加文本始终是最终 Markdown 的前缀
+- 附带智谱清言已验证 profile、Trae CN 示例 profile，以及给非 CDP 应用（Tauri/WebView2/WinUI）用的 Windows 剪贴板 Markdown 助手
+
+## 快速开始
+
+```bash
+git clone https://github.com/cuddlesgiggles/cdp-md-bridge.git "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"
+cd "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"
+
+# 1) 目标应用带调试端口启动，例如：App.exe --remote-debugging-port=9333
+# 2) 探测页面并生成 profile 草稿
+node scripts/probe.mjs --port 9333
+node scripts/probe.mjs --port 9333 --target <url子串> --draft --out my-app.profile.json
+
+# 3) 人工核对 profile（输入框 / 发送按钮 / 正文容器 / 排除思考块 / 会话 URL）
+# 4) 安装并注册进 T3 Code（也可 --out 只装到普通目录）
+node scripts/install.mjs --profile my-app.profile.json --t3-dir "E:/T3Code" --register
+
+# 5) 验证
+node scripts/templates/md-reader.mjs
+node test/e2e.mjs        # Edge headless 端到端自测，不碰真实应用
+```
+
+## 目录
+
+```
+profiles/           _template.json（全字段注释）、zhipu.json（已验证）、traecn.json（示例）
+scripts/
+  templates/
+    md-reader.mjs       通用页面插件：DOM → GFM（标题/加粗/列表/代码块/表格/引用/KaTeX/任务列表）
+    cdp-acp-bridge.mjs  通用 ACP stdio 桥（initialize/session/new/prompt/cancel/close）
+  probe.mjs             CDP 探针：列页面 / 扫描 DOM 出 profile 草稿 / 试读选择器
+  install.mjs           安装器：写 <id>-ui/{bridge.mjs,md-reader.mjs,profile.json} + 注册 settings.json
+  clipboard_md.py       非 CDP 应用：点击 Copy reply 按钮 → 读剪贴板原始 Markdown → 恢复原剪贴板
+test/
+  fixtures/mock-chat.html   仿真流式聊天页（含思考块、GFM 块）
+  e2e.mjs                   Edge headless 端到端自测
+```
+
+## Profile 示例（节选）
+
+```json
+{
+  "id": "zhipu",
+  "displayName": "智谱清言 (Zhipu)",
+  "app": { "mode": "spawn", "exe": "D:/ZP/chatglm/智谱清言.exe", "cdpPort": 9333 },
+  "page": { "urlMatch": "agentmore.chatglm.cn", "readySelector": "textarea.el-textarea__inner" },
+  "selectors": {
+    "input": "textarea.el-textarea__inner",
+    "sendButton": ".send-button",
+    "generatingClass": "--stop",
+    "assistantItem": ".assistant-message-item",
+    "markdownBody": ".markdown-body",
+    "excludeClosest": ".is-full-width, [class*=task-process], [class*=think], [class*=reason]"
+  },
+  "conversation": {
+    "urlPattern": "/chat/general/([0-9a-fA-F]+)",
+    "openUrlTemplate": "https://agentmore.chatglm.cn/chat/general/{id}"
+  },
+  "models": [{ "modelId": "GLM-5.3-Flash", "name": "GLM-5.3-Flash" }],
+  "defaultModel": "GLM-5.3-Flash"
+}
+```
+
+完整字段说明见 [SKILL.md](SKILL.md)。
+
+## 非 CDP 应用（Tauri / WebView2 / WinUI / Qt）
+
+如果客户端不能开 CDP，但回复有「复制 / Copy reply」按钮，可用 `scripts/clipboard_md.py` 搭配 UIA 自动化：
+
+```python
+import uiautomation as auto
+from clipboard_md import copy_markdown_via_button
+
+btn = auto.ButtonControl(Name="Copy reply")
+md = copy_markdown_via_button(lambda: btn.Click(), timeout=3.0)  # 自动恢复原剪贴板
+```
+
+## 验证
+
+`node test/e2e.mjs` 使用 Edge headless 打开 `test/fixtures/mock-chat.html`，验证：
+
+- `probe.mjs --draft` 正确识别 `textarea.chat-input` / `button.btn-send` / `.md-body` / `.msg-assistant` / `/c/([0-9a-fA-F]+)`
+- 通用桥 `initialize` → `session/new` → `session/prompt` 流式输出 6 个分片、152 字符，与预期 GFM 完全一致，思考块被排除
+- 同会话第二轮续聊、未知方法返回 `-32601`
+
+## 注意
+
+- 单窗口串行：进程内队列 + 跨进程文件锁；多线程并发会排队。
+- 页面改版导致选择器失效时，用 `probe.mjs` 重新生成草稿即可。
+- 桥接器只经界面输入框派任务、读回复，不读账号密码、不调内部接口；stdout 只写 ACP JSON-RPC，日志写 stderr。

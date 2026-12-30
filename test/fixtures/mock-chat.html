@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Mock Chat</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; }
+  .chat-list { margin: 12px 0; }
+  .msg-user { background: #eef; padding: 6px; margin: 6px 0; }
+  .msg-assistant { border: 1px solid #ddd; padding: 6px; margin: 6px 0; }
+  .thinking { color: #999; font-size: 12px; }
+  .chat-input { width: 400px; height: 60px; }
+  .btn-send { padding: 6px 14px; }
+  .btn-send.is-stop { background: #fdd; }
+</style>
+</head>
+<body>
+<div id="app">
+  <button class="new-chat" aria-label="新对话">新对话</button>
+  <div class="chat-list" id="list"></div>
+  <div class="composer">
+    <textarea class="chat-input" placeholder="输入消息"></textarea>
+    <button class="btn-send">发送</button>
+  </div>
+</div>
+<script>
+const list = document.getElementById('list');
+const input = document.querySelector('.chat-input');
+const sendBtn = document.querySelector('.btn-send');
+
+function addUser(text) {
+  const d = document.createElement('div');
+  d.className = 'msg-user';
+  d.textContent = text;
+  list.appendChild(d);
+  return d;
+}
+function addAssistant() {
+  const d = document.createElement('div');
+  d.className = 'msg-assistant';
+  const think = document.createElement('div');
+  think.className = 'thinking';
+  const thinkBody = document.createElement('div');
+  thinkBody.className = 'md-body';
+  thinkBody.textContent = '思考过程：内部推理，不应出现在回执里';
+  think.appendChild(thinkBody);
+  const body = document.createElement('div');
+  body.className = 'md-body answer';
+  d.appendChild(think);
+  d.appendChild(body);
+  list.appendChild(d);
+  return d;
+}
+
+if (/^\/c\/[0-9a-fA-F]+/.test(location.pathname)) {
+  addUser('历史提问');
+  const item = addAssistant();
+  item.querySelector('.md-body.answer').innerHTML = '<p>历史回答</p>';
+} else {
+  // 初始示例对话：让探针能在页面加载后直接识别消息容器；点“新对话”会清空
+  addUser('示例提问');
+  const item = addAssistant();
+  item.querySelector('.md-body.answer').innerHTML = '<p>示例回答</p>';
+}
+
+const BLOCKS = [
+  '<h2>方案总览</h2>',
+  '<p>这是<strong>重点</strong>与<em>补充</em>，还有 <code>inline()</code>。</p>',
+  '<ul><li>步骤一</li><li>步骤二</li></ul>',
+  '<blockquote><p>引用说明</p></blockquote>',
+  '<pre data-language="python"><code class="language-python">def hi():\n    return "ok"</code></pre>',
+  '<table><thead><tr><th>列A</th><th>列B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>',
+];
+
+let busy = false;
+sendBtn.addEventListener('click', () => {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  busy = true;
+  addUser(text);
+  input.value = '';
+  if (!location.pathname.startsWith('/c/')) history.pushState({}, '', '/c/abc123def456');
+  const item = addAssistant();
+  const body = item.querySelector('.md-body.answer');
+  sendBtn.classList.add('is-stop');
+  let i = 0;
+  const step = () => {
+    if (i < BLOCKS.length) {
+      body.insertAdjacentHTML('beforeend', BLOCKS[i]);
+      i++;
+      if (i === BLOCKS.length) {
+        const p = document.createElement('p');
+        p.textContent = '收尾';
+        body.appendChild(p);
+        let n = 0;
+        const grow = setInterval(() => {
+          n++;
+          p.textContent = '收尾' + '…'.repeat(n);
+          if (n >= 3) {
+            clearInterval(grow);
+            p.innerHTML = '收尾完成，<strong>全部结束</strong>。';
+            sendBtn.classList.remove('is-stop');
+            busy = false;
+          }
+        }, 120);
+      }
+      setTimeout(step, 150);
+    }
+  };
+  setTimeout(step, 200);
+});
+
+document.querySelector('.new-chat').addEventListener('click', () => {
+  list.innerHTML = '';
+  history.pushState({}, '', '/');
+});
+</script>
+</body>
+</html>
