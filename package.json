@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Generic CDP UI bridge + Markdown receipt plugin for desktop AI apps without CLI/ACP, with CDP probe, T3 Code installer and clipboard Markdown helper",
+  "description": "T3 Code provider bridge: connect desktop AI apps without CLI/ACP (Electron/Chromium) to T3 Code via CDP + ACP stdio, with DOM-to-GFM Markdown receipts",
   "scripts": {
     "test": "node test/e2e.mjs",
     "probe": "node scripts/probe.mjs",
@@ -13,5 +13,17 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "keywords": [
+    "t3code",
+    "t3-code",
+    "t3code-provider",
+    "acp",
+    "agent-client-protocol",
+    "cdp",
+    "chrome-devtools-protocol",
+    "markdown",
+    "desktop-ai",
+    "bridge"
+  ]
 }

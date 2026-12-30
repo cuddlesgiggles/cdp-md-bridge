@@ -1,6 +1,10 @@
 # cdp-md-bridge
 
-通用 **CDP UI 桥 + Markdown 回执** 套组：给任何**没有官方 CLI/ACP 入口**、但有桌面界面的 AI 客户端（Electron / Chromium 内核）生成 ACP stdio 桥，把助手回复的 DOM 转成规范 GitHub-Flavored Markdown 流式回传，让 T3 Code 等客户端以 Markdown 阅读器样式呈现。
+> **专为 [T3 Code](https://github.com/pingdotgg/t3code) 打造的桌面 AI 接入桥**：把没有官方 CLI / ACP 的桌面 AI 客户端（智谱清言、Trae CN 等 Electron/Chromium 应用）接入 **T3 Code** 的 `providerInstances`，并以 **Markdown 阅读器样式**呈现回执。
+
+`T3 Code Provider` · `ACP stdio` · `CDP` · `DOM → GFM Markdown` · `零依赖 Node ≥ 22`
+
+通用 **CDP UI 桥 + Markdown 回执** 套组：给任何**没有官方 CLI/ACP 入口**、但有桌面界面的 AI 客户端（Electron / Chromium 内核）生成 ACP stdio 桥，安装器可直接写入 **T3 Code** 的 `settings.json`（`providerInstances`）完成注册；桥把助手回复的 DOM 转成规范 GitHub-Flavored Markdown 流式回传，让 **T3 Code** 以 Markdown 阅读器样式呈现。理论上也可供其他支持自定义 ACP stdio Provider 的客户端使用，但本套组的探针、安装器与配置均以 **T3 Code** 为一等目标。
 
 - 零第三方依赖，Node >= 22（内置 `WebSocket`）
 - **profile 驱动**：换应用只改 JSON 选择器，不用改桥代码
