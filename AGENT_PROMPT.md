@@ -4,14 +4,14 @@
 
 ---
 
-## A. 极简版（推荐：只填应用名）
+## A. 极简版（推荐：一条命令通用安装）
 
 ```text
 请在本机安装并部署通用 CDP-Markdown 桥接技能 cdp-md-bridge：
 1) 仓库 https://github.com/cuddlesgiggles/cdp-md-bridge，克隆或更新到 "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"（已存在则 git pull --ff-only origin main，Git 网络不通时清空 http_proxy/https_proxy/ALL_PROXY 并加 -c http.sslVerify=false）。
-2) 阅读该目录的 SKILL.md，为我的桌面应用【填应用名，如 智谱清言 / Trae CN】做 CDP 接入。内置 profile（profiles/zhipu.json、profiles/traecn.json）会自动定位应用 exe 和 T3 Code 目录（也可手动指定：CDP 端口【9333】，T3 目录【E:\T3Code】）。
-3) 用 install.mjs --profile <profile名> --register 安装并注册进 T3 Code（--t3-dir 可省略，会自动探测 T3Code 目录；应用 exe 也会按 profile 的 app.discovery 自动定位并写入部署的 profile.json）。新应用则先用 probe.mjs 生成 profile 草稿再安装。
-4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、profile 路径、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
+2) 阅读该目录的 SKILL.md，然后一条命令通用安装：node scripts/install.mjs --register（自动识别本机已安装的智谱清言 / Trae CN 并全部注册进 T3 Code；--t3-dir 和 exe 都会自动定位，不用手填；可先 node scripts/install.mjs --list 看检测结果）。
+3) 如果我要接入的是其他桌面应用【填应用名，可选】：先用 probe.mjs 生成 profile 草稿，核对后再用 install.mjs --profile <草稿.json> --register 安装。
+4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、检测到的应用、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
 ```
 
 ---

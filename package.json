@@ -9,7 +9,9 @@
     "probe": "node scripts/probe.mjs",
     "install-bridge": "node scripts/install.mjs",
     "selftest": "node scripts/templates/md-reader.mjs",
-    "screenshots": "node docs/build-screenshots.mjs"
+    "screenshots": "node docs/build-screenshots.mjs",
+    "install-all": "node scripts/install.mjs --register",
+    "list-profiles": "node scripts/install.mjs --list"
   },
   "engines": {
     "node": ">=22"

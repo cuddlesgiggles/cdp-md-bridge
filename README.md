@@ -38,9 +38,9 @@
 ```text
 请在本机安装并部署通用 CDP-Markdown 桥接技能 cdp-md-bridge：
 1) 仓库 https://github.com/cuddlesgiggles/cdp-md-bridge，克隆或更新到 "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"（已存在则 git pull --ff-only origin main，Git 网络不通时清空 http_proxy/https_proxy/ALL_PROXY 并加 -c http.sslVerify=false）。
-2) 阅读该目录的 SKILL.md，按「快速开始」为我的桌面应用【填应用名或 exe 完整路径】做 CDP 接入：CDP 端口【9333】，T3 Code 目录【E:\T3Code】。
-3) 先用 probe.mjs 生成 profile 草稿，核对选择器并确认能输出规范 Markdown，再用 install.mjs --t3-dir "<T3目录>" --register 安装并注册进 T3 Code。
-4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、profile 路径、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
+2) 阅读该目录的 SKILL.md，然后一条命令通用安装：node scripts/install.mjs --register（自动识别本机已安装的智谱清言 / Trae CN 并全部注册进 T3 Code；--t3-dir 和 exe 都会自动定位，不用手填）。
+3) 如果我要接入的是其他桌面应用【填应用名，可选】：先用 probe.mjs 生成 profile 草稿，核对后再用 install.mjs --profile <草稿.json> --register 安装。
+4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、检测到的应用、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
 ```
 
 更多版本（完整版让 Agent 自行探测本机 exe、只装技能版）见 [AGENT_PROMPT.md](AGENT_PROMPT.md)。
@@ -51,17 +51,21 @@
 git clone https://github.com/cuddlesgiggles/cdp-md-bridge.git "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"
 cd "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"
 
-# 1) 目标应用带调试端口启动，例如：App.exe --remote-debugging-port=9333
-# 2) 探测页面并生成 profile 草稿
-node scripts/probe.mjs --port 9333
-node scripts/probe.mjs --port 9333 --target <url子串> --draft --out my-app.profile.json
+# 1) 一条命令（通用）：自动识别本机装了哪些支持的应用（智谱清言 / Trae CN），全部安装并注册进 T3 Code
+node scripts/install.mjs --register
+#    省略 --profile = 自动检测本机已安装应用；省略 --t3-dir = 自动定位 T3Code 目录；应用 exe 自动发现
+#    只看检测结果：node scripts/install.mjs --list
 
-# 3) 人工核对 profile（输入框 / 发送按钮 / 正文容器 / 排除思考块 / 会话 URL）
-# 4) 安装并注册进 T3 Code（也可 --out 只装到普通目录）
-node scripts/install.mjs --profile my-app.profile.json --t3-dir "E:/T3Code" --register
-# 未指定 --t3-dir 时会自动在固定盘找 T3Code；应用 exe 也会按 profile 的 app.discovery 自动定位
+# 2) 也可以只装某一个 / 多个
+node scripts/install.mjs --profile zhipu --register
+node scripts/install.mjs --profile zhipu,traecn --register
 
-# 5) 验证
+# 3) 新应用（不在内置 profile 里）：带调试端口启动 → 探测 → 生成草稿 → 安装
+#    App.exe --remote-debugging-port=9333
+node scripts/probe.mjs --port 9333 --draft --out my-app.profile.json
+node scripts/install.mjs --profile my-app.profile.json --register
+
+# 4) 验证
 node scripts/templates/md-reader.mjs
 node test/e2e.mjs        # Edge headless 端到端自测，不碰真实应用
 ```
@@ -75,7 +79,7 @@ scripts/
     md-reader.mjs       通用页面插件：DOM → GFM（标题/加粗/列表/代码块/表格/引用/KaTeX/任务列表）
     cdp-acp-bridge.mjs  通用 ACP stdio 桥（initialize/session/new/prompt/cancel/close）
   probe.mjs             CDP 探针：列页面 / 扫描 DOM 出 profile 草稿 / 试读选择器
-  install.mjs           安装器：写 <id>-ui/{bridge.mjs,md-reader.mjs,profile.json} + 注册 settings.json
+  install.mjs           通用安装器：自动检测本机应用，安装全部/指定 profile 并注册 settings.json
   clipboard_md.py       非 CDP 应用：点击 Copy reply 按钮 → 读剪贴板原始 Markdown → 恢复原剪贴板
 test/
   fixtures/mock-chat.html   仿真流式聊天页（含思考块、GFM 块）
@@ -88,7 +92,17 @@ test/
 {
   "id": "zhipu",
   "displayName": "智谱清言 (Zhipu)",
-  "app": { "mode": "spawn", "exe": "D:/ZP/chatglm/智谱清言.exe", "cdpPort": 9333 },
+  "app": {
+    "mode": "spawn",
+    "exe": "",
+    "discovery": {
+      "exeNames": ["智谱清言.exe", "chatglm.exe"],
+      "dirNames": ["chatglm", "ChatGLM", "智谱清言", "ZP"],
+      "extraDirs": ["%LOCALAPPDATA%/Programs/chatglm"],
+      "maxDepth": 2
+    },
+    "cdpPort": 9333
+  },
   "page": { "urlMatch": "agentmore.chatglm.cn", "readySelector": "textarea.el-textarea__inner" },
   "selectors": {
     "input": "textarea.el-textarea__inner",

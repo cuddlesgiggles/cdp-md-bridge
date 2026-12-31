@@ -28,7 +28,7 @@ cdp-md-bridge/
 │   │   ├── cdp-acp-bridge.mjs    通用 ACP stdio 桥（profile 驱动）
 │   │   └── app-discovery.mjs     应用自动发现：按 discovery 规则在本机定位桌面端 exe
 │   ├── probe.mjs                 CDP 探针：列页面 / 扫描 DOM 出 profile 草稿 / 试读选择器
-│   ├── install.mjs               安装器：复制桥到目标目录，可选注册进 T3 Code settings.json
+│   ├── install.mjs               通用安装器：自动检测本机应用并安装全部/指定 profile，可选注册进 T3 Code settings.json
 │   └── clipboard_md.py           非 CDP 应用用的 Windows 剪贴板 Markdown 助手
 └── test/
     ├── fixtures/mock-chat.html   仿真聊天页（流式 GFM 回复 + 思考块）
@@ -77,9 +77,9 @@ cdp-acp-bridge.mjs ── 读 profile.json ──► 启动或附着应用 (--re
 ```text
 请在本机安装并部署通用 CDP-Markdown 桥接技能 cdp-md-bridge：
 1) 仓库 https://github.com/cuddlesgiggles/cdp-md-bridge，克隆或更新到 "%USERPROFILE%\.workbuddy-ai\skills\cdp-md-bridge"（已存在则 git pull --ff-only origin main，Git 网络不通时清空 http_proxy/https_proxy/ALL_PROXY 并加 -c http.sslVerify=false）。
-2) 阅读该目录的 SKILL.md，按「快速开始」为我的桌面应用【填应用名或 exe 完整路径】做 CDP 接入：CDP 端口【9333】，T3 Code 目录【E:\T3Code】。
-3) 先用 probe.mjs 生成 profile 草稿，核对选择器并确认能输出规范 Markdown，再用 install.mjs --t3-dir "<T3目录>" --register 安装并注册进 T3 Code。
-4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、profile 路径、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
+2) 阅读该目录的 SKILL.md，然后一条命令通用安装：node scripts/install.mjs --register（自动识别本机已安装的智谱清言 / Trae CN 并全部注册进 T3 Code；--t3-dir 和 exe 都会自动定位，不用手填）。
+3) 如果我要接入的是其他桌面应用【填应用名，可选】：先用 probe.mjs 生成 profile 草稿，核对后再用 install.mjs --profile <草稿.json> --register 安装。
+4) 运行 test/e2e.mjs 和 initialize 握手自检，最后用中文汇报：技能路径、检测到的应用、注册的 provider id、自检结果、需要我手动确认或登录的项。不要输出任何 token 或密钥明文。
 ```
 
 ## 快速开始（5 步）
@@ -91,6 +91,10 @@ git clone https://github.com/cuddlesgiggles/cdp-md-bridge.git "%USERPROFILE%\.wo
 ```
 
 （也可以直接把本目录复制到任意位置运行，无路径依赖。）
+
+> **最快路径（已装智谱清言 / Trae CN 的机器）**：克隆后直接跑
+> `node scripts/install.mjs --register`
+> 安装器会自动扫描 `profiles/` 里的内置应用、探测本机 exe 与 T3Code 目录、安装全部已检测到的桥并写入 `providerInstances`（`--list` 可先看检测结果）。下面的 1~4 步是给新应用做 profile 的完整流程。
 
 ### 1. 让目标应用带调试端口运行
 
@@ -127,17 +131,26 @@ node scripts/probe.mjs --port 9333 --target <url子串> --selector ".markdown-bo
 ### 4. 安装并注册
 
 ```bash
-# 只安装文件到指定目录
-node scripts/install.mjs --profile my-app.profile.json --out "D:/bridges"
+# 通用一键安装：自动识别本机已装的智谱清言 / Trae CN，全部安装并注册进 T3 Code
+# （--t3-dir 省略会自动探测；应用 exe 按 app.discovery 自动定位）
+node scripts/install.mjs --register
 
-# 安装到 T3 Code 并写入 settings.json（自动备份 settings.json）
+# 查看内置 profile 与本机检测结果（不安装）
+node scripts/install.mjs --list
+
+# 只装某一个 / 多个（profile 文件名或 id，逗号分隔）
+node scripts/install.mjs --profile zhipu --register
+node scripts/install.mjs --profile zhipu,traecn --register
+
+# 新应用（自定义 profile 草稿）
+node scripts/install.mjs --profile my-app.profile.json --out "D:/bridges"
 node scripts/install.mjs --profile my-app.profile.json --t3-dir "E:/T3Code" --register
 ```
 
-安装结果：`<out>/<id>-ui/{bridge.mjs, md-reader.mjs, profile.json}`；注册写入 `home/userdata/settings.json` 的 `providerInstances.<id>`（`driver: acpRegistry`，`commandPath` 用 T3 `runtime/node.exe` 或 `--node` 指定，`commandArgs` 指向 `bridge.mjs`）。移除注册：
+安装结果：`<out>/<id>-ui/{bridge.mjs, md-reader.mjs, app-discovery.mjs, profile.json}`；注册写入 `home/userdata/settings.json` 的 `providerInstances.<id>`（`driver: acpRegistry`，`commandPath` 用 T3 `runtime/node.exe` 或 `--node` 指定，`commandArgs` 指向 `bridge.mjs`）；一次安装多个 profile 只备份/写一次 settings.json。移除注册：
 
 ```bash
-node scripts/install.mjs --unregister --t3-dir "E:/T3Code" --provider-id my-app
+node scripts/install.mjs --unregister --provider-id my-app
 ```
 
 ### 5. 验证
