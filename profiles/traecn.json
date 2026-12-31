@@ -1,6 +1,4 @@
 {
-  "_status": "示例：选择器取自 traecn-ui-acp.mjs（Trae CN SOLO 桌面端），未用通用桥做端到端验证；exe / urlMatch 需按本机安装填写。",
-  "_comment_exe": "找到 Trae CN.exe 路径后填入 app.exe，或用环境变量 UI_BRIDGE_EXE 指定",
   "id": "traecnui",
   "displayName": "Trae CN (SOLO)",
   "acp": {
@@ -10,12 +8,22 @@
   "app": {
     "mode": "spawn",
     "exe": "",
+    "discovery": {
+      "exeNames": ["Trae CN.exe", "TraeCN.exe", "Trae-CN.exe"],
+      "dirNames": ["Trae CN", "TraeCN", "Trae-CN", "Trae"],
+      "extraDirs": [
+        "%LOCALAPPDATA%/Programs/Trae CN",
+        "%LOCALAPPDATA%/Programs/TraeCN",
+        "%LOCALAPPDATA%/Trae CN"
+      ],
+      "maxDepth": 2
+    },
     "launchArgs": ["--remote-debugging-port={port}"],
     "cdpPort": 9334,
     "lockDir": ""
   },
   "page": {
-    "urlMatch": "",
+    "urlMatch": "workbench|solo",
     "homeUrl": "",
     "readySelector": ".chat-input-v2-input-box-editable"
   },

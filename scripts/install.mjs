@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveAppExe, fixedDrives } from './templates/app-discovery.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,12 +79,26 @@ function validateProfile(p) {
   if (!sel.input) errs.push('缺少 selectors.input');
   if (!sel.sendButton) warns.push('缺少 selectors.sendButton，桥接器将使用默认 button[type="submit"]');
   if (!sel.markdownBody) warns.push('缺少 selectors.markdownBody，桥接器将使用默认 .markdown-body');
-  if (p.app && p.app.mode !== 'attach' && !p.app.exe) warns.push('app.mode 为 spawn 但未填 app.exe（需手动编辑 profile.json 或设置环境变量 UI_BRIDGE_EXE）');
+  if (p.app && p.app.mode !== 'attach' && !p.app.exe && !(p.app.discovery && (p.app.discovery.exeNames || []).length)) warns.push('app.mode 为 spawn 但未填 app.exe 且无 app.discovery（需手动编辑 profile.json 或设置环境变量 UI_BRIDGE_EXE）');
   return { errs, warns };
 }
 
 function settingsPathOf(t3Dir) {
   return path.join(t3Dir, 'home', 'userdata', 'settings.json');
+}
+
+// 未提供 --t3-dir 时，在所有固定盘根/一级子目录里找名为 T3Code/T3 Code 且含 home/userdata/settings.json 的目录
+function detectT3Dir() {
+  const re = /^(t3 ?code)$/i;
+  for (const drive of fixedDrives()) {
+    const candidates = [drive];
+    try { for (const e of fs.readdirSync(drive, { withFileTypes: true })) if (e.isDirectory()) candidates.push(path.join(drive, e.name)); } catch {}
+    for (const c of candidates) {
+      if (!re.test(path.basename(c))) continue;
+      if (fs.existsSync(settingsPathOf(c))) return c;
+    }
+  }
+  return null;
 }
 
 function main() {
@@ -100,7 +115,11 @@ function main() {
 
   // ---- unregister ----
   if (args.unregister) {
-    if (!args.t3Dir) { process.stderr.write('--unregister 需要 --t3-dir\n'); process.exitCode = 1; return; }
+    if (!args.t3Dir) {
+      const found = detectT3Dir();
+      if (found) args.t3Dir = found;
+    }
+    if (!args.t3Dir) { process.stderr.write('--unregister 需要 --t3-dir（或本机存在可自动定位的 T3Code 目录）\n'); process.exitCode = 1; return; }
     const sp = settingsPathOf(args.t3Dir);
     if (!fs.existsSync(sp)) { process.stderr.write('找不到 settings.json：' + sp + '\n'); process.exitCode = 1; return; }
     const pid = sanitizeId(args.providerId || '');
@@ -118,6 +137,15 @@ function main() {
   }
 
   // ---- install ----
+  // 未指定 --t3-dir 时自动探测（固定盘根/一级子目录找 T3Code）
+  if (!args.t3Dir) {
+    const found = detectT3Dir();
+    if (found) {
+      args.t3Dir = found;
+      process.stdout.write(`[t3-dir] 未指定 --t3-dir，已自动定位 T3 Code：${found}\n`);
+    }
+  }
+
   const profilePath = resolveProfilePath(args.profile);
   if (!profilePath) {
     process.stderr.write(`找不到 profile：${args.profile}（可选：${fs.readdirSync(path.join(SKILL_ROOT, 'profiles')).join(', ')}）\n`);
@@ -128,6 +156,18 @@ function main() {
   const profile = stripMeta(rawProfile);
   const id = sanitizeId(args.providerId || profile.id);
   profile.id = id;
+
+  // 安装时即按 discovery 解析应用 exe 并写入部署的 profile.json（运行时桥内还有一次兜底发现）
+  if (profile.app && profile.app.mode !== 'attach') {
+    const resolved = resolveAppExe({ exe: profile.app.exe, discovery: profile.app.discovery });
+    if (resolved) {
+      profile.app.exe = toFwd(resolved);
+      process.stdout.write(`[app] 已定位 ${profile.displayName || id} 桌面端：${resolved}\n`);
+    } else if (!(profile.app.discovery && (profile.app.discovery.exeNames || []).length)) {
+      warns.push(`未找到应用 exe 且无 discovery 规则：请在 profile.json 填 app.exe（当前 ${profile.app.exe || '空'}）`);
+    }
+  }
+
   const { errs, warns } = validateProfile(profile);
   if (errs.length) {
     process.stderr.write('profile 校验失败：\n- ' + errs.join('\n- ') + '\n');
@@ -143,13 +183,14 @@ function main() {
   const targetDir = path.join(outDir, `${id}-ui`);
   const bridgePath = path.join(targetDir, 'bridge.mjs');
   const readerPath = path.join(targetDir, 'md-reader.mjs');
+  const discoveryPath = path.join(targetDir, 'app-discovery.mjs');
   const profileOut = path.join(targetDir, 'profile.json');
 
   const plan = {
     profile: toFwd(profilePath),
     providerId: id,
     targetDir: toFwd(targetDir),
-    files: [toFwd(bridgePath), toFwd(readerPath), toFwd(profileOut)],
+    files: [toFwd(bridgePath), toFwd(readerPath), toFwd(discoveryPath), toFwd(profileOut)],
     register: Boolean(args.register),
     t3Dir: args.t3Dir ? toFwd(args.t3Dir) : null,
     warnings: warns,
@@ -164,6 +205,7 @@ function main() {
   const tplDir = path.join(__dirname, 'templates');
   fs.copyFileSync(path.join(tplDir, 'cdp-acp-bridge.mjs'), bridgePath);
   fs.copyFileSync(path.join(tplDir, 'md-reader.mjs'), readerPath);
+  fs.copyFileSync(path.join(tplDir, 'app-discovery.mjs'), discoveryPath);
   fs.writeFileSync(profileOut, JSON.stringify(profile, null, 2) + '\n', 'utf8');
 
   let registered = null;

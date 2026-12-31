@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createPagePluginSource } from './md-reader.mjs';
+import { resolveAppExe } from './app-discovery.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,6 +74,7 @@ function normalizeProfile(raw) {
     app: {
       mode: app.mode === 'attach' ? 'attach' : 'spawn',
       exe,
+      discovery: app.discovery && typeof app.discovery === 'object' ? app.discovery : null,
       launchArgs: launchArgs.map((a) => String(a).replace('{port}', String(port))),
       cdpHost: String(app.cdpHost || '127.0.0.1'),
       cdpPort: port,
@@ -238,7 +240,18 @@ async function ensureApp() {
     throw new Error(`无法连接 ${P.displayName} 的调试端口（${CDP_HOST}:${CDP_PORT}）。profile 为 attach 模式，请先手动以调试端口启动该应用。`);
   }
   if (!isExeFile(P.app.exe)) {
-    throw new Error(`未找到 ${P.displayName} 可执行文件：${P.app.exe || '(未配置 app.exe)'}。请编辑 profile.json 的 app.exe，或设置环境变量 UI_BRIDGE_EXE。`);
+    // 自动发现：按 profile 的 app.discovery 规则在本机找 exe（换电脑无需改 profile）
+    const found = resolveAppExe({ exe: P.app.exe, discovery: P.app.discovery, log: (...a) => logErr(...a) });
+    if (found) {
+      logErr(`[discovery] 已定位 ${P.displayName}：${found}`);
+      P.app.exe = found;
+    }
+  }
+  if (!isExeFile(P.app.exe)) {
+    const hint = P.app.discovery
+      ? `自动发现也未找到（discovery.exeNames=[${(P.app.discovery.exeNames || []).join(', ')}]）。请确认应用已安装，或设置环境变量 UI_BRIDGE_EXE 指定 exe 路径。`
+      : `请编辑 profile.json 的 app.exe，或在 app.discovery 中配置发现规则，或设置环境变量 UI_BRIDGE_EXE。`;
+    throw new Error(`未找到 ${P.displayName} 可执行文件：${P.app.exe || '(未配置 app.exe)'}。${hint}`);
   }
   logErr(`launching ${P.displayName} with CDP port ${CDP_PORT} ...`);
   try {

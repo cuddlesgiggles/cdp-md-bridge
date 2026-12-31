@@ -59,6 +59,7 @@ node scripts/probe.mjs --port 9333 --target <url子串> --draft --out my-app.pro
 # 3) 人工核对 profile（输入框 / 发送按钮 / 正文容器 / 排除思考块 / 会话 URL）
 # 4) 安装并注册进 T3 Code（也可 --out 只装到普通目录）
 node scripts/install.mjs --profile my-app.profile.json --t3-dir "E:/T3Code" --register
+# 未指定 --t3-dir 时会自动在固定盘找 T3Code；应用 exe 也会按 profile 的 app.discovery 自动定位
 
 # 5) 验证
 node scripts/templates/md-reader.mjs
@@ -68,7 +69,7 @@ node test/e2e.mjs        # Edge headless 端到端自测，不碰真实应用
 ## 目录
 
 ```
-profiles/           _template.json（全字段注释）、zhipu.json（已验证）、traecn.json（示例）
+profiles/           _template.json（全字段注释）、zhipu.json / traecn.json（均已验证，exe 走 app.discovery 自动定位）
 scripts/
   templates/
     md-reader.mjs       通用页面插件：DOM → GFM（标题/加粗/列表/代码块/表格/引用/KaTeX/任务列表）

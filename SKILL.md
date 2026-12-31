@@ -21,11 +21,12 @@ cdp-md-bridge/
 ├── profiles/
 │   ├── _template.json            profile 模板（全字段注释）
 │   ├── zhipu.json                智谱清言（已验证：agentmore.chatglm.cn）
-│   └── traecn.json               Trae CN SOLO 示例（选择器取自 traecn-ui-acp.mjs，未端到端验证）
+│   └── traecn.json               Trae CN SOLO（选择器取自已验证的 traecn-ui-acp.mjs；exe/urlMatch 已补全）
 ├── scripts/
 │   ├── templates/
 │   │   ├── md-reader.mjs         通用页面插件：DOM → GFM Markdown（流式安全）
-│   │   └── cdp-acp-bridge.mjs    通用 ACP stdio 桥（profile 驱动）
+│   │   ├── cdp-acp-bridge.mjs    通用 ACP stdio 桥（profile 驱动）
+│   │   └── app-discovery.mjs     应用自动发现：按 discovery 规则在本机定位桌面端 exe
 │   ├── probe.mjs                 CDP 探针：列页面 / 扫描 DOM 出 profile 草稿 / 试读选择器
 │   ├── install.mjs               安装器：复制桥到目标目录，可选注册进 T3 Code settings.json
 │   └── clipboard_md.py           非 CDP 应用用的 Windows 剪贴板 Markdown 助手
@@ -160,7 +161,8 @@ node test/e2e.mjs
 | `displayName` | T3 模型选择器显示名 |
 | `acp.agentName` / `acp.version` | `initialize` 返回的 agentInfo |
 | `app.mode` | `spawn`（桥接器带 `launchArgs` 启动 `exe`）或 `attach`（只连已开的 CDP） |
-| `app.exe` | 应用可执行文件路径；可被环境变量 `UI_BRIDGE_EXE` 覆盖 |
+| `app.exe` | 应用可执行文件路径；可被环境变量 `UI_BRIDGE_EXE` 覆盖；留空时按 `app.discovery` 自动定位 |
+| `app.discovery` | 自动发现规则：`exeNames`（exe 文件名）、`dirNames`（匹配固定盘根/一级子目录的目录名）、`extraDirs`（显式候选目录，支持 `%ENV%` 展开）、`maxDepth`（目录内递归深度，默认 2）。安装时解析出真实路径写入部署的 profile.json；桥运行时找不到 exe 还会兜底再发现一遍 |
 | `app.launchArgs` | 启动参数，`{port}` 会替换为端口；默认 `["--remote-debugging-port={port}"]` |
 | `app.cdpPort` | 调试端口（默认 9222）；可被 `UI_BRIDGE_PORT` 覆盖 |
 | `app.lockDir` | 跨进程 UI 锁目录（默认系统临时目录） |
@@ -218,4 +220,5 @@ md = copy_markdown_via_button(lambda: btn.Click(), timeout=3.0)
 
 - `node test/e2e.mjs`：Edge headless + `test/fixtures/mock-chat.html`，通过 `probe` 草稿识别（`textarea.chat-input` / `button.btn-send` / `.md-body` / `.msg-assistant` / `/c/([0-9a-fA-F]+)`）、`initialize`、`session/new`、两轮流式回执（6 分片、152 字符，与预期 GFM 完全一致、思考块被排除、前缀单调）、同会话续聊、未知方法 `-32601`。
 - `install.mjs --register` / `--unregister` 在临时 T3 目录验证：文件写入、settings.json 备份与写入、注销恢复均正常。
-- `profiles/zhipu.json` 来自已验证的智谱清言 CDP 桥实现（页面 `agentmore.chatglm.cn`）；`profiles/traecn.json` 为示例，未用通用桥端到端验证。
+- `profiles/zhipu.json` 来自已验证的智谱清言 CDP 桥实现（页面 `agentmore.chatglm.cn`）；`profiles/traecn.json` 的选择器与 `urlMatch: workbench|solo` 取自已端到端验证的 Trae CN 专用桥（t3-agent-team-deploy 的 traecn-ui-acp.mjs）。
+- 自动发现本机实测：zhipu → `D:/ZP/chatglm/智谱清言.exe`，traecn → `D:/Trae CN/Trae CN.exe`；未指定 `--t3-dir` 时自动定位到 `E:/T3Code`。

@@ -7,7 +7,16 @@
   },
   "app": {
     "mode": "spawn",
-    "exe": "D:/ZP/chatglm/智谱清言.exe",
+    "exe": "",
+    "discovery": {
+      "exeNames": ["智谱清言.exe", "chatglm.exe", "ChatGLM.exe"],
+      "dirNames": ["chatglm", "ChatGLM", "智谱清言", "ZP", "Zhipu"],
+      "extraDirs": [
+        "%LOCALAPPDATA%/Programs/chatglm",
+        "%LOCALAPPDATA%/Programs/智谱清言"
+      ],
+      "maxDepth": 2
+    },
     "launchArgs": ["--remote-debugging-port={port}"],
     "cdpPort": 9333,
     "lockDir": ""
