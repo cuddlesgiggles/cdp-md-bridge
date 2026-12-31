@@ -150,30 +150,7 @@
         <div class="avatar">AI</div>
         <div class="assistant-body">
           <div class="plain-wrap">
-            <div class="plain">一、结论
-这个导出接口的核心问题是同步阻塞与缺少分页，建议改为 流式导出 + 游标分页，预计 P95 延迟从 8.2s 降到 600ms。
-二、改造步骤
-1. 新增游标分页参数 cursor 与 limit（默认 500，最大 2000）
-2. 用 StreamingResponseBody 替换 ResponseEntity&lt;byte[]&gt;
-3. 导出任务落库，超时任务自动清理
-4. 补充单元测试与压测基线
-三、关键代码
-@GetMapping("/export")
-public StreamingResponseBody export(ExportQuery query) {
-    return out -&gt; {
-        try (CSVPrinter printer = new CSVPrinter(
-                new OutputStreamWriter(out, UTF_8), CSVFormat.DEFAULT)) {
-            exportService.writeInPages(query, 500, printer);
-        }
-    };
-}
-四、风险与注意点
-注意：导出期间不要持有数据库连接，否则连接池会被打满。
-风险 影响 应对
-大结果集 OOM 服务不可用 游标分页 + 背压
-导出超时 用户重试风暴 异步任务 + 限流
-已确认索引 idx_order_created_at
-待补充导出审计日志</div>
+            <div class="plain">一、结论这个导出接口的核心问题是同步阻塞与缺少分页，建议改为流式导出+游标分页，预计P95延迟从8.2s降到600ms。二、改造步骤1. 新增游标分页参数cursor与limit（默认500，最大2000）2. 用StreamingResponseBody替换ResponseEntity&lt;byte[]&gt;3. 导出任务落库，超时任务自动清理4. 补充单元测试与压测基线三、关键代码@GetMapping("/export")public StreamingResponseBody export(ExportQuery query) { return out -&gt; { try (CSVPrinter printer = new CSVPrinter(new OutputStreamWriter(out, UTF_8), CSVFormat.DEFAULT)) { exportService.writeInPages(query, 500, printer); } }; }四、风险与注意点注意：导出期间不要持有数据库连接，否则连接池会被打满。风险 影响 应对 大结果集 OOM 服务不可用 游标分页+背压 导出超时 用户重试风暴 异步任务+限流 已确认索引idx_order_created_at待补充导出审计日志</div>
           </div>
         </div>
       </div>
